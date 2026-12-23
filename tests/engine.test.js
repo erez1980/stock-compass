@@ -58,10 +58,19 @@ test('combined concentrated buys stop at the satellite cap',()=>{
   const p=plan(names.map(n=>row(n,0,10)),10000,{risk:'high'},assets,now);
   assert.ok(Math.abs(p.buys.reduce((s,b)=>s+b.amount,0)-2500)<.01);
 });
-test('portfolio over its loss limit gets no further risky buys but may buy bonds',()=>{
-  const assets={VOO:typed('VOO','ETF','Large Blend'),BND:typed('BND','ETF','Intermediate Core Bond')};
-  const p=plan([row('VOO',90000,95),row('BND',0,5)],10000,{risk:'medium'},assets,now);
-  assert.deepEqual(p.buys.map(b=>b.ticker),['BND']);assert.ok(p.stress.current>p.stress.limit);
+test('portfolio over its loss limit may buy only T-bill funds',()=>{
+  const assets={VOO:typed('VOO','ETF','Large Blend'),BND:typed('BND','ETF','Intermediate Core Bond'),SGOV:typed('SGOV','ETF','Ultrashort Bond')};
+  const p=plan([row('VOO',90000,90),row('BND',0,5),row('SGOV',0,5)],10000,{risk:'medium'},assets,now);
+  assert.deepEqual(p.buys.map(b=>b.ticker),['SGOV']);assert.ok(p.stress.current>p.stress.limit);
+});
+test('bond purchases alone cannot exceed the loss limit',()=>{
+  const assets={BND:typed('BND','ETF','Intermediate Core Bond')};
+  for(const o of [{risk:'low'},{risk:'high',horizon:'short'}]){const p=plan([row('BND',0,100)],10000,o,assets,now);assert.ok(p.buys[0].amount>0);assert.ok(p.stress.after<=p.stress.limit+1e-9);}
+});
+test('suggested targets use a broad fund own worse history',()=>{
+  const VOO=typed('VOO','ETF','Large Blend');VOO.history.slice(500,520).forEach(r=>r.adjusted*=.2);
+  const r=suggestTargets([],10000,{risk:'high'},{VOO}),p=plan(r,10000,{risk:'high'},{VOO},now);
+  assert.ok(p.stress.target<=p.stress.limit+.002,String(p.stress.target));
 });
 test('every plan keeps purchases inside the loss limit',()=>{
   const assets={VOO:typed('VOO','ETF','Large Blend'),SGOV:typed('SGOV','ETF','Ultrashort Bond')};

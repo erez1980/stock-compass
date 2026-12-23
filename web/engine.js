@@ -159,7 +159,8 @@ export function suggestTargets(input,cash=0,{risk='high',horizon='long'}={},asse
   const extra=satLoss()-satSum()*safeLoss;
   if(extra>0&&extra>headroom)shrink(Math.max(0,headroom)/extra);
   // 3. Broad equities fill the stress budget that is left.
-  const broadLoss=CLASSES.broad.loss,left=free-satSum();
+  const broadFunds=[pick(US_CORE),pick(INTERNATIONAL),...own().filter(r=>of(r).cls==='broad'&&r.value>0)];
+  const broadLoss=Math.max(...broadFunds.map(r=>of(r).loss)),left=free-satSum();
   let broad=Math.min(left,Math.max(0,(limits.maxLoss-extLoss-satLoss()-left*safeLoss)/(broadLoss-safeLoss)));
   const safe=left-broad;
   if(broad>.0001){
@@ -199,9 +200,13 @@ export function plan(rows,cash,{mode='cash',taxRate=0,tolerance=1,risk='high',ho
   const satWanted=satellites.reduce((s,r)=>s+r.amount,0),satRoom=Math.max(0,limits.satellites*total-enriched.filter(isSat).reduce((s,r)=>s+after(r),0));
   if(satWanted>satRoom)for(const r of satellites)cut(r,r.amount*satRoom/satWanted,'satellites');
   const loss=list=>list.reduce((s,r)=>s+r.amount*r.loss,0),base=enriched.reduce((s,r)=>s+after(r)*r.loss,0);
-  const risky=wanted.filter(r=>r.group!=='defensive'),headroom=limits.maxLoss*total-base-loss(wanted.filter(r=>r.group==='defensive'));
-  const riskyLoss=loss(risky);
-  if(riskyLoss>headroom)for(const r of risky)cut(r,r.amount*Math.max(0,headroom)/riskyLoss,'stress');
+  // Bonds are served before riskier buys, but they spend the same loss budget. T-bill funds always pass. 0.05% slack absorbs rounded targets.
+  let headroom=limits.maxLoss*total-base-loss(wanted.filter(r=>r.cls==='cash'));
+  for(const tier of [wanted.filter(r=>r.cls==='bond'),wanted.filter(r=>r.group!=='defensive')]){
+    const need=loss(tier);
+    if(need>headroom+total*.0005)for(const r of tier)cut(r,r.amount*Math.max(0,headroom)/need,'stress');
+    headroom-=loss(tier);
+  }
   const buys=wanted.filter(r=>r.amount>=1);
   const used=buys.reduce((s,r)=>s+r.amount,0),remaining=funds-used;
   // A planned purchase can never depend on a sale without a verified recent price.

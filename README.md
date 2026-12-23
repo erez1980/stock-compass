@@ -63,7 +63,7 @@ Each holding is assigned a type and an assumed severe fall: T-bill funds 0%, div
 | High | 40% | 5% | 15% | 25% |
 | Very high | 60% | 10% | 25% | 40% |
 
-A horizon under 3 years lowers the loss limit to 5%; 3–7 years caps it at 25%. Limits shrink purchases and never trigger sales; the rest stays in cash. Suggested targets never add to an existing concentrated holding.
+A horizon under 3 years lowers the loss limit to 5%; 3–7 years caps it at 25%. Limits shrink every purchase except T-bill funds, bonds included, and never trigger sales; the rest stays in cash. Suggested targets never add to an existing concentrated holding.
 
 Broad equity and T-bill funds do not wait for the technical signal; every other type does. Leveraged and inverse funds never get a buy instruction.
 
